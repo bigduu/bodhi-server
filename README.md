@@ -19,11 +19,6 @@ Docker Compose builds the admin interface and Go binary, then starts the service
 Real model calls also require provider credentials and configuration; a healthy
 server alone does not establish that a provider request succeeds.
 
-As of 2026-10-03, the public GitHub Releases page has no releases. Capabilities
-below describe inspected source, and the quickstart builds that source. They do
-not establish a released hosted product or end-to-end validation of every provider.
-See [audit notes](./docs/readme-audit.md).
-
 ---
 
 ## Key Capabilities at a Glance
