@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 432" width="880" height="432" role="img" aria-labelledby="title desc" xml:lang="en">
+  <title id="title">One gateway, two outcomes</title>
+  <desc id="desc">A request within the daily limit reaches the model. A second user at the limit receives HTTP 429 before routing.</desc>
+  <style>
+    text {font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; fill:#172743; font-size:20px}
+    .label {font-size:17px; fill:#526481; font-weight:500}
+    .title {font-size:24px; font-weight:700}
+    .name {font-weight:600}
+    .inverse {fill:white}
+    .mono {font-family:"SFMono-Regular", Consolas, monospace; font-size:18px}
+    .meta {font-size:16px; fill:#c3d4ed}
+    @media (prefers-reduced-motion:no-preference) {
+      .pass {animation:pass 9s ease-in-out 1}
+      .stop {animation:stop 9s ease-in-out 1}
+      .flow {animation:flow 9s linear 1}
+      @keyframes pass {
+        0%,20% {opacity:0;transform:translateX(-9px)}
+        27%,100% {opacity:1;transform:translateX(0)}
+      }
+      @keyframes stop {
+        0%,56% {opacity:0;transform:translateX(-9px)}
+        63%,100% {opacity:1;transform:translateX(0)}
+      }
+      @keyframes flow {
+        100% {stroke-dashoffset:-240}
+      }
+      .a,.b {transform-box:fill-box;transform-origin:left}
+      .a {animation:fillA 9s ease-in-out 1}
+      .b {animation:fillB 9s ease-in-out 1}
+      @keyframes fillA {0%,2% {transform:scaleX(0)} 18%,100% {transform:scaleX(1)}}
+      @keyframes fillB {0%,37% {transform:scaleX(0)} 54%,100% {transform:scaleX(1)}}
+    }
+  </style>
+  <rect width="880" height="432" fill="#182741" rx="22"/>
+  <text class="title inverse" x="36" y="56">Bodhi Server</text>
+  <text class="mono meta" x="844" y="54" text-anchor="end">POST /proxy/v1/chat/completions</text>
+  <rect x="18" y="90" width="844" height="324" rx="16" fill="#f1f5fb"/>
+  <path d="M18 151H862 M18 281H862" stroke="#c5d4e6"/>
+  <text class="label" x="44" y="128">Account</text>
+  <text class="label" x="202" y="128">Requests before this call</text>
+  <text class="label" x="546" y="128">Gateway response</text>
+  <g transform="translate(0 216)">
+    <circle cx="65" cy="0" r="23" fill="#c6efdf"/>
+    <text x="65" y="7" class="name" text-anchor="middle">A</text>
+    <text x="101" y="7" class="name">Ava</text>
+    <text x="202" y="-9" class="name">62 / 100</text>
+    <text x="422" y="-9" class="label" text-anchor="end">per day</text>
+    <rect x="202" y="8" width="220" height="14" rx="7" fill="#d2dceb"/>
+    <rect class="a" x="202" y="8" width="136" height="14" rx="7" fill="#08765a"/>
+    <g class="pass">
+      <path class="flow" d="M450 0H516" stroke="#08765a" stroke-width="3" stroke-dasharray="6 6"/>
+      <path d="m508 -8 9 8 -9 8" fill="none" stroke="#08765a" stroke-width="3"/>
+      <rect x="545" y="-41" width="293" height="82" rx="14" fill="#d1f3e6"/>
+      <text x="564" y="-6" class="name" style="fill:#08765a">200 · Model replied</text>
+      <text x="564" y="21" class="label">Token usage recorded</text>
+    </g>
+  </g>
+  <g transform="translate(0 346)">
+    <circle cx="65" cy="0" r="23" fill="#ffe1d6"/>
+    <text x="65" y="7" class="name" text-anchor="middle">K</text>
+    <text x="101" y="7" class="name">Kai</text>
+    <text x="202" y="-9" class="name">100 / 100</text>
+    <text x="422" y="-9" class="label" text-anchor="end">per day</text>
+    <rect x="202" y="8" width="220" height="14" rx="7" fill="#d2dceb"/>
+    <rect class="b" x="202" y="8" width="220" height="14" rx="7" fill="#bc4830"/>
+    <g class="stop">
+      <path class="flow" d="M450 0H516" stroke="#bc4830" stroke-width="3" stroke-dasharray="6 6"/>
+      <path d="m508 -8 9 8 -9 8" fill="none" stroke="#bc4830" stroke-width="3"/>
+      <rect x="545" y="-41" width="293" height="82" rx="14" fill="#ffe5df"/>
+      <text x="564" y="-6" class="name" style="fill:#bc4830">429 · Daily limit reached</text>
+      <text x="564" y="21" class="label">No provider call</text>
+    </g>
+  </g>
+</svg>
