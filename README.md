@@ -1,75 +1,70 @@
 # Bodhi Server
 
-> 📖 中文版请看 **[README.zh-CN.md](./README.zh-CN.md)**
+[Quickstart](#quickstart) · [Request routing](#request-routing) · [Development](#development) · [简体中文](README.zh-CN.md)
 
-> An account, billing, quota, secret-vault, and LLM-gateway service for the Zenith ecosystem.
+**Give your team one endpoint for multiple model providers.** Bodhi Server is a self-hosted Go gateway with a browser console. Manage accounts, store provider credentials, set individual quotas, and review usage and costs.
 
----
+![An illustrated gateway request succeeds for Ava. Kai has reached the daily limit and gets HTTP 429 before the provider is called.](docs/demos/quota-en.svg)
 
-## What is this
+*Example with a daily limit of 100 requests per user. Ava has made 62 calls. Kai has already made 100.*
 
-Use bodhi-server when several users need a shared model gateway, centrally stored
-provider credentials, and per-user usage and quota controls. It supplies a Go API
-and browser administration interface. It is an **optional hosted service** in
-Zenith; to use an agent on your own computer, start with
-[Bodhi](https://github.com/bigduu/Bodhi-AI) or [Bamboo](https://github.com/bigduu/Bamboo-agent).
+This service is optional. For a personal AI assistant, install [Bodhi](https://github.com/bigduu/Bodhi-AI) on your desktop or use [Bamboo](https://github.com/bigduu/Bamboo-agent) in your terminal.
 
-The service needs PostgreSQL, a JWT signing secret, and a credential-encryption key.
-Docker Compose builds the admin interface and Go binary, then starts the service.
-Real model calls also require provider credentials and configuration; a healthy
-server alone does not establish that a provider request succeeds.
+## Quickstart
 
----
+Use Git, Docker Compose, and OpenSSL in an isolated development environment. [Compose](docker-compose.yml) publishes ports `8080` (web console and API) and `5432` (PostgreSQL 16) on the host. Configure networking and TLS separately for production.
 
-## Quick Start / Development
+### Start a fresh instance
 
-### Docker: build from source
-
-`docker-compose.yml` brings up PostgreSQL 16 and bodhi-server on port `8080`. The Dockerfile builds the React admin panel with Node.js 22, then compiles and embeds it with the Go 1.25 toolchain. The two encryption-related variables are required:
-
-```bash
+```sh
 git clone https://github.com/bigduu/bodhi-server.git
 cd bodhi-server
 
-# credential encryption key (32 bytes = 64 hex)
-export BODHI_ENCRYPTION_KEY=$(openssl rand -hex 32)
-export BODHI_JWT_SECRET=$(openssl rand -hex 32)
-export BODHI_DB_PASSWORD=$(openssl rand -hex 24)
+export BODHI_ENCRYPTION_KEY="$(openssl rand -hex 32)"
+export BODHI_JWT_SECRET="$(openssl rand -hex 32)"
+export BODHI_DB_PASSWORD="$(openssl rand -hex 24)"
 
 docker compose up --build
 ```
 
-Service comes up at `http://localhost:8080`; health probe is `GET /health`. Tables are auto-migrated on boot by `internal/database/schema.go`.
+Generate these values **once per new database**. Save them privately and restore them in future shells before restarting Compose. The encryption key is 32 bytes encoded as 64 hex characters. Replacing it prevents access to existing encrypted provider credentials.
 
-Keep these generated secrets stable for the same database: changing the encryption
-key prevents decryption of existing provider credentials. The Compose file exposes
-ports 8080 and 5432 on the host; use an isolated development environment for this
-quickstart. A production deployment needs its own network and TLS configuration.
+The [Dockerfile](Dockerfile) builds the React console with Node.js 22 and embeds it into the Go 1.25 binary. The server applies [database migrations](internal/database/schema.go) at startup.
 
-### Run locally with Go
+### Verify the service
 
-> Requires Go 1.25, Node.js/npm, and a reachable PostgreSQL.
+Open [localhost:8080](http://localhost:8080) or run the health check from another terminal.
 
-```bash
-export BODHI_DB_URL="postgres://bodhi:bodhi@localhost:5432/bodhi?sslmode=disable"
-export BODHI_ENCRYPTION_KEY=$(openssl rand -hex 32)
-export BODHI_JWT_SECRET=$(openssl rand -hex 32)
-
-(cd cmd/server/web && npm ci && npm run build)
-go run ./cmd/server      # start the server
-go build -o bodhi-server ./cmd/server   # build the binary
-go test ./...            # run tests
+```sh
+curl -fsS http://localhost:8080/health
 ```
 
-The Go build embeds the generated admin assets. Browser routes fall back to the embedded `index.html`; `/health`, `/metrics`, `/api/*`, and `/proxy/*` remain server routes.
+Look for `"status":"ok"` and a version in the response. The [health check](api/handler/health_handler.go) verifies that the HTTP service responds. A model call also needs a gateway API key, a provider credential, and a configured model.
 
-## Source entry points
+## Request routing
 
-- [Docker Compose](docker-compose.yml) and the [Dockerfile](Dockerfile) define the local build and startup.
-- The [admin UI npm scripts](cmd/server/web/package.json) and [Vite config](cmd/server/web/vite.config.ts) define the frontend build. Use the [embedded Go server](cmd/server/main.go) for same-origin UI and API development.
-- See [configuration](internal/config/config.go), [HTTP routes](api/router/router.go), and the [provider gateway](internal/proxy/handler.go) for settings, authentication and request handling.
+Choose the route that matches your client. The gateway authenticates the caller, checks the user's quota, and records usage for reporting.
 
-## License
+| Goal | Route |
+| --- | --- |
+| Let the model registry choose a provider | Send a request with a `model` field to `/proxy/v1/chat/completions`. |
+| Choose a provider explicitly | Use `/proxy/openai/`, `/proxy/anthropic/`, or `/proxy/gemini/` with the provider's API path. |
+| Check your current usage | Sign in and request `GET /api/v1/billing/current`. |
+| Review a user's limits as an administrator | Use `GET /api/v1/admin/users/{id}/quota`. |
 
-Project-owned code and documentation are licensed under the [MIT License](./LICENSE).
-Third-party components retain their respective licenses and copyright notices.
+In the illustration, the [quota check](internal/quota/checker.go) returns a daily limit error for Kai. The [gateway](internal/proxy/handler.go) returns HTTP `429` before forwarding the request. Check the response body to identify which limit applied.
+
+## Development
+
+For a local build, install Go 1.25, Node.js 22, npm, and PostgreSQL. Set `BODHI_DB_URL` to a reachable PostgreSQL connection URL and supply `BODHI_ENCRYPTION_KEY` and `BODHI_JWT_SECRET` as above. Stop the Compose app first if it occupies port 8080.
+
+```sh
+(cd cmd/server/web && npm ci && npm run build)
+go test ./...
+go build -o bodhi-server ./cmd/server
+go run ./cmd/server
+```
+
+Build the [console](cmd/server/web/package.json) before compiling Go. The [embedded server](cmd/server/main.go) serves the UI and API from the same origin. Browser routes fall back to `index.html`. The server handles `/health`, admin-only `/metrics`, `/api/*`, and `/proxy/*` directly.
+
+[Configuration](internal/config/config.go) · [HTTP routes](api/router/router.go) · [Vite settings](cmd/server/web/vite.config.ts) · [MIT license](LICENSE)
